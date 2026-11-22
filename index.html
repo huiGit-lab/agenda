@@ -179,9 +179,14 @@ input,select{font-size:16px}
       <button type="button" class="chip andrea" data-who="andrea">Andrea</button>
       <button type="button" class="chip ambos" data-who="ambos">Ambos</button>
     </div>
-    <label for="f-date">Fecha</label>
+    <label for="f-date" id="lblDate">Fecha</label>
     <input id="f-date" type="date" required>
     <label class="chk"><input type="checkbox" id="f-all"> Todo el día</label>
+    <div id="periodBox" class="hidden">
+      <label for="f-period">Hasta el día (opcional)</label>
+      <input id="f-period" type="date">
+      <div class="note">Para un periodo (p. ej. Semana Santa): se crea una etiqueta en cada día, del primero al último.</div>
+    </div>
     <div class="row" id="timeRow">
       <div><label for="f-start">Inicio</label><input id="f-start" type="time"></div>
       <div><label for="f-end">Fin</label><input id="f-end" type="time"></div>
@@ -228,7 +233,7 @@ input,select{font-size:16px}
 
 <div id="delOverlay" class="overlay hidden">
   <div class="sheet">
-    <h2>Borrar evento repetido</h2>
+    <h2 id="delTitle">Borrar evento repetido</h2>
     <div class="note" id="delInfo" style="margin:0 0 6px"></div>
     <div class="actions stack">
       <button type="button" class="btn del" id="delOne">Solo este día</button>
@@ -567,7 +572,14 @@ function syncRepeat(){
   document.querySelectorAll('#f-wd .chip').forEach(c => c.classList.toggle('on', formWds.includes(+c.dataset.wd)));
 }
 let occDate = null;     // fecha concreta de la ocurrencia tocada (para borrar solo esa)
-function syncAll(){ $('#timeRow').classList.toggle('hidden', $('#f-all').checked); }
+// Un periodo se guarda como evento "todo el día" que se repite cada día hasta el último día.
+const isPeriod = ev => !!(ev && ev.all_day && ev.freq==='daily' && (ev.interval_n||1)===1 && ev.until_date && ev.until_date > ev.start_date);
+function syncAll(){
+  const all = $('#f-all').checked, none = $('#f-freq').value === 'none';
+  $('#timeRow').classList.toggle('hidden', all);
+  $('#periodBox').classList.toggle('hidden', !(all && none));
+  $('#lblDate').textContent = all && none ? 'Desde el día' : 'Fecha';
+}
 $('#f-all').onchange = syncAll;
 function openForm(ev, defaults, occ){
   editing = ev; occDate = occ || (ev ? ev.start_date : null);
@@ -580,12 +592,17 @@ function openForm(ev, defaults, occ){
   $('#f-all').checked = !!(ev && ev.all_day);
   $('#f-start').value = ev ? (ev.all_day ? '09:00' : hhmm(ev.start_time)) : defaults.start;
   $('#f-end').value = ev ? (ev.all_day ? '10:00' : hhmm(ev.end_time)) : defaults.end;
-  syncAll();
-  $('#f-freq').value = ev ? ev.freq : 'none';
-  $('#f-int').value = ev ? ev.interval_n : 1;
+  const per = isPeriod(ev);
+  $('#f-freq').value = ev && !per ? ev.freq : 'none';
+  $('#f-int').value = ev && !per ? ev.interval_n : 1;
   formWds = ev && ev.weekdays ? ev.weekdays.slice() : [];
-  $('#f-until').value = ev && ev.until_date ? ev.until_date : '';
-  $('#serieNote').classList.toggle('hidden', !(ev && ev.freq!=='none'));
+  $('#f-until').value = ev && !per && ev.until_date ? ev.until_date : '';
+  $('#f-period').value = per ? ev.until_date : '';
+  $('#serieNote').textContent = per
+    ? 'Los cambios afectan a todo el periodo. Al borrar podrás elegir solo este día.'
+    : 'Los cambios afectan a toda la serie. Al borrar podrás elegir solo este día.';
+  $('#serieNote').classList.toggle('hidden', !(ev && (ev.freq!=='none' || per)));
+  syncAll();
   syncRepeat();
   $('#overlay').classList.remove('hidden');
   if (!ev) setTimeout(() => $('#f-title').focus(), 50);
@@ -601,24 +618,34 @@ $('#f-wd').addEventListener('click', e => {
 });
 $('#f-freq').onchange = () => {
   if ($('#f-freq').value==='weekly' && !formWds.length && $('#f-date').value) formWds = [wd($('#f-date').value)];
-  syncRepeat();
+  if ($('#f-freq').value !== 'none') $('#f-period').value = '';   // periodo y repetición no se mezclan
+  syncRepeat(); syncAll();
 };
+// al tocar "Hasta el día" vacío, arranca en la fecha de inicio (así el selector se abre en ese mes y no en hoy).
+// Si coincide con el inicio, se guarda como un solo día.
+$('#f-period').addEventListener('focus', () => { const p = $('#f-period'); if (!p.value && $('#f-date').value) p.value = $('#f-date').value; });
 $('#btnCancel').onclick = closeForm;
 $('#overlay').addEventListener('click', e => { if (e.target.id==='overlay') closeForm(); });
 
 $('#form').addEventListener('submit', async e => {
   e.preventDefault();
   const title = $('#f-title').value.trim(), date = $('#f-date').value, st = $('#f-start').value, en = $('#f-end').value;
-  const freq = $('#f-freq').value, until = $('#f-until').value;
+  let freq = $('#f-freq').value, until = $('#f-until').value, interval = Math.max(1, parseInt($('#f-int').value,10) || 1);
   if (!title) return ($('#formErr').textContent = 'Pon un título.');
   const allDay = $('#f-all').checked;
+  const period = allDay && freq==='none' ? $('#f-period').value : '';
+  if (period){
+    if (period < date) return ($('#formErr').textContent = 'El último día no puede ser anterior al primero.');
+    if (dayNum(period) - dayNum(date) > 365) return ($('#formErr').textContent = 'Un periodo puede durar como máximo un año.');
+    if (period > date){ freq = 'daily'; until = period; interval = 1; }   // una etiqueta por día
+  }
   if (!date || (!allDay && (!st || !en))) return ($('#formErr').textContent = 'Completa fecha y horas.');
   if (!allDay && toMin(en) <= toMin(st)) return ($('#formErr').textContent = 'La hora de fin debe ser posterior a la de inicio.');
   if (!allDay && (toMin(st) < START_H*60 || toMin(en) > END_H*60)) return ($('#formErr').textContent = 'El horario va de '+pad(START_H)+':00 a '+END_H+':00.');
   if (freq!=='none' && until && until < date) return ($('#formErr').textContent = 'La fecha final no puede ser anterior al inicio.');
   const rec = {
     title, owner: formWho, start_date: date, start_time: allDay ? '00:00' : st, end_time: allDay ? '23:59' : en, all_day: allDay, freq,
-    interval_n: Math.max(1, parseInt($('#f-int').value,10) || 1),
+    interval_n: interval,
     weekdays: freq==='weekly' && formWds.length ? formWds.slice().sort() : null,
     until_date: freq!=='none' && until ? until : null
   };
@@ -646,7 +673,9 @@ async function deleteOne(){
 $('#btnDel').onclick = () => {
   if (!editing) return;
   if (editing.freq === 'none'){ if (confirm('¿Borrar este evento?')) deleteAll(); return; }
-  const d = parse(occDate);
+  const d = parse(occDate), per = isPeriod(editing), f = x => { const z = parse(x); return z.getDate() + ' ' + MM[z.getMonth()]; };
+  $('#delTitle').textContent = per ? 'Borrar periodo' : 'Borrar evento repetido';
+  $('#delAll').textContent = per ? 'Todo el periodo (' + f(editing.start_date) + ' – ' + f(editing.until_date) + ')' : 'Toda la serie';
   $('#delInfo').textContent = '«' + editing.title + '» · ' + DD[(d.getDay()+6)%7] + ' ' + d.getDate() + ' ' + MM[d.getMonth()];
   $('#delOverlay').classList.remove('hidden');
 };
