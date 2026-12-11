@@ -68,9 +68,6 @@ input,select{font-size:16px}
 .hd.sep,.ad.sep{box-shadow:inset 3px 0 0 #c9b99d}
 .ev{position:absolute;border-radius:6px;padding:2px 4px;overflow:hidden;font-size:11px;line-height:1.2;
   background:var(--bg-c);border-left:3px solid var(--c);color:var(--text);cursor:pointer}
-.ev.pablo,.chipad.pablo{--c:var(--pablo);--bg-c:var(--pablo-bg)}
-.ev.andrea,.chipad.andrea{--c:var(--andrea);--bg-c:var(--andrea-bg)}
-.ev.ambos,.chipad.ambos{--c:var(--ambos);--bg-c:var(--ambos-bg)}
 .heads .hd .wx{display:block;font-size:10px;color:var(--muted);line-height:1.1;margin-top:2px;white-space:nowrap}
 .heads .hd .wx em{font-style:normal;font-size:14px;line-height:1.1}
 .allday{display:flex;border-bottom:1px solid var(--line)}
@@ -89,7 +86,31 @@ input,select{font-size:16px}
 .nowline{position:absolute;left:0;right:0;height:0;border-top:2px solid #ef4444;z-index:3;pointer-events:none}
 .nowline::before{content:"";position:absolute;left:-4px;top:-5px;width:8px;height:8px;border-radius:50%;background:#ef4444}
 .legend{display:flex;gap:14px;justify-content:center;padding:7px 0 9px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
-.range{padding:0 16px 5px;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--muted);text-align:center;white-space:nowrap}
+.rangebar{display:flex;align-items:center;padding:0 12px 3px}
+.rangebar .range{flex:1;min-width:0;padding:0;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--muted);text-align:center;white-space:nowrap}
+.lo-sp,.lo{flex:none;width:52px}
+.lo{border:0;background:none;color:var(--muted);font-size:11px;text-align:right;padding:6px 0;cursor:pointer;opacity:.8}
+/* búsqueda */
+.ev.pablo,.chipad.pablo,.sr.pablo{--c:var(--pablo);--bg-c:var(--pablo-bg)}
+.ev.andrea,.chipad.andrea,.sr.andrea{--c:var(--andrea);--bg-c:var(--andrea-bg)}
+.ev.ambos,.chipad.ambos,.sr.ambos{--c:var(--ambos);--bg-c:var(--ambos-bg)}
+.overlay.top{align-items:flex-start}
+.sheet.srch{border-radius:0 0 24px 24px;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;height:min(72dvh,560px);display:flex;flex-direction:column;overflow:hidden}
+@media(min-width:600px){.overlay.top{padding-top:40px}.sheet.srch{border-radius:24px}}
+.srow{display:flex;align-items:center;gap:8px}
+.srow input{flex:1;min-width:0;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;min-height:44px;-webkit-appearance:none;appearance:none}
+.scount{font-size:12px;color:var(--muted);padding:9px 2px 5px;min-height:28px}
+.results{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sempty{color:var(--muted);font-size:14px;padding:18px 4px;text-align:center}
+.sr{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-left:4px solid var(--c);background:var(--bg-c);border-radius:10px;padding:9px 12px;margin-bottom:6px;cursor:pointer}
+.sr .d{flex:none;width:80px}
+.sr .d b{display:block;font-size:14px;line-height:1.2}
+.sr .d small{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+.sr .t{flex:1;min-width:0;font-size:14px;font-weight:600;word-break:break-word;line-height:1.25}
+.sr .t small{display:block;font-weight:400;font-size:11px;color:var(--muted);margin-top:2px}
+.sr mark{background:rgba(0,0,0,.14);color:inherit;border-radius:3px;padding:0 1px}
+@keyframes flash{0%,100%{box-shadow:0 0 0 0 transparent}20%,65%{box-shadow:0 0 0 3px var(--accent)}}
+.flash{animation:flash 2.4s ease;position:relative;z-index:6}
 .yr{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 #yLabel{font-size:22px;font-weight:700}
 .months{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -152,12 +173,18 @@ input,select{font-size:16px}
     <button class="ib" id="monthBtn" aria-label="Ir a un mes o año" title="Ir a un mes o año">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
     </button>
+    <button class="ib" id="searchBtn" aria-label="Buscar evento" title="Buscar evento">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20.5 20.5"/></svg>
+    </button>
     <div style="flex:1"></div>
     <button class="pill" id="today">Hoy</button>
     <div class="seg"><button id="vDay">Día</button><button id="vWeek">Semana</button></div>
-    <button class="ib" id="logout" aria-label="Salir" title="Cerrar sesión">⎋</button>
   </div>
-  <div class="range" id="title"></div>
+  <div class="rangebar">
+    <span class="lo-sp"></span>
+    <div class="range" id="title"></div>
+    <button type="button" class="lo" id="logout" aria-label="Cerrar sesión" title="Cerrar sesión">Salir</button>
+  </div>
   <div class="cal" id="cal">
     <div class="heads" id="heads"></div>
     <div class="allday hidden" id="allday"></div>
@@ -217,6 +244,17 @@ input,select{font-size:16px}
       <button type="submit" class="btn save" id="btnSave">Guardar</button>
     </div>
   </form>
+</div>
+
+<div id="searchOverlay" class="overlay top hidden">
+  <div class="sheet srch">
+    <div class="srow">
+      <input id="q" type="search" placeholder="Buscar por título (p. ej. cumple Juan)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Buscar evento">
+      <button type="button" class="pill" id="qClose">Cerrar</button>
+    </div>
+    <div class="scount" id="qCount"></div>
+    <div class="results" id="results"></div>
+  </div>
 </div>
 
 <div id="monthOverlay" class="overlay hidden">
@@ -386,7 +424,7 @@ $('#loginForm').addEventListener('submit', async e => {
       : 'Error: ' + m + (error.status ? ' (código ' + error.status + ')' : '') + ' · URL usada: ' + (window.__baseUrl || '?');
   }
 });
-$('#logout').addEventListener('click', async () => { if (sb) await sb.auth.signOut(); });
+$('#logout').addEventListener('click', async () => { if (sb && confirm('¿Cerrar sesión?')) await sb.auth.signOut(); });
 
 /* ---------- datos ---------- */
 async function load(){
@@ -517,6 +555,101 @@ $('#months').addEventListener('click', e => {
   const m = +b.dataset.m;
   anchor = view==='day' ? new Date(popYear, m, 1) : weekStartForMonth(popYear, m);
   closeMonths(); render(); scrollToWork();
+});
+
+/* ---------- búsqueda por título ---------- */
+// plegado: minúsculas y sin tildes ("Cumpleaños" == "cumpleanos"); trabajamos carácter a carácter
+// para poder resaltar el trozo encontrado en el título original.
+const fold1 = ch => ch.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function foldMap(s){
+  let f = '', map = [];
+  for (let i = 0; i < s.length; i++){ const p = fold1(s[i]); for (let k = 0; k < p.length; k++){ f += p[k]; map.push(i); } }
+  return { f, map };
+}
+const foldStr = s => foldMap(s).f;
+function highlight(title, toks, fm){
+  const hit = new Array(title.length).fill(false);
+  toks.forEach(t => {
+    for (let from = fm.f.indexOf(t); from >= 0; from = fm.f.indexOf(t, from + 1))
+      for (let k = from; k < from + t.length; k++) hit[fm.map[k]] = true;
+  });
+  let out = '', open = false;
+  for (let i = 0; i < title.length; i++){
+    if (hit[i] && !open){ out += '<mark>'; open = true; }
+    if (!hit[i] && open){ out += '</mark>'; open = false; }
+    out += esc(title[i]);
+  }
+  return out + (open ? '</mark>' : '');
+}
+// fecha de referencia de un evento: un día suelto o un periodo muestran su fecha; una serie, su próxima (o última) ocurrencia
+function refOccurrence(ev, todayS){
+  if (ev.freq === 'none' || isPeriod(ev)) return { date: ev.start_date, kind: '' };
+  const t = parse(todayS);
+  for (let i = 0; i < 1100; i++){ const s = ymd(addDays(t, i)); if (ev.until_date && s > ev.until_date) break; if (occurs(ev, s)) return { date: s, kind: 'próxima' }; }
+  for (let i = 1; i <= 1100; i++){ const s = ymd(addDays(t, -i)); if (s < ev.start_date) break; if (occurs(ev, s)) return { date: s, kind: 'última' }; }
+  return { date: ev.start_date, kind: 'inicio' };
+}
+function recText(ev){
+  const n = ev.interval_n || 1, U = { daily: ['día','días'], weekly: ['semana','semanas'], monthly: ['mes','meses'], yearly: ['año','años'] }[ev.freq];
+  let t = 'Cada ' + (n === 1 ? U[0] : n + ' ' + U[1]);
+  if (ev.freq === 'weekly' && ev.weekdays && ev.weekdays.length) t += ' (' + ev.weekdays.map(i => DD[i].toLowerCase()).join(', ') + ')';
+  if (ev.until_date){ const u = parse(ev.until_date); t += ' hasta ' + u.getDate() + ' ' + MM[u.getMonth()] + ' ' + u.getFullYear(); }
+  return t;
+}
+const MAX_RESULTS = 100;
+function searchRun(){
+  const toks = foldStr($('#q').value).split(/\s+/).filter(Boolean), box = $('#results'), cnt = $('#qCount');
+  if (!toks.length){ box.innerHTML = '<div class="sempty">Escribe para buscar en todos los eventos guardados.</div>'; cnt.textContent = ''; return; }
+  const todayS = ymd(new Date()), rows = [];
+  events.forEach(ev => {
+    const fm = foldMap(ev.title);
+    if (toks.every(t => fm.f.includes(t))) rows.push({ ev, fm, ref: refOccurrence(ev, todayS) });
+  });
+  rows.sort((a, b) => a.ref.date < b.ref.date ? 1 : a.ref.date > b.ref.date ? -1 : 0);   // lo más reciente (o futuro) primero
+  cnt.textContent = rows.length === 0 ? '' : rows.length === 1 ? '1 resultado' :
+    rows.length > MAX_RESULTS ? rows.length + ' resultados · mostrando ' + MAX_RESULTS + ', sigue escribiendo para concretar' : rows.length + ' resultados';
+  if (!rows.length){ box.innerHTML = '<div class="sempty">Sin resultados para «' + esc($('#q').value.trim()) + '».</div>'; return; }
+  box.innerHTML = rows.slice(0, MAX_RESULTS).map(({ ev, fm, ref }) => {
+    const d = parse(ref.date), mon = d.getDate() + ' ' + MM[d.getMonth()];
+    let big = mon, small = DD[(d.getDay()+6)%7].toLowerCase() + ' · ' + d.getFullYear();
+    if (isPeriod(ev)){
+      const u = parse(ev.until_date);
+      big = d.getMonth() === u.getMonth() && d.getFullYear() === u.getFullYear() ? d.getDate() + '–' + u.getDate() + ' ' + MM[u.getMonth()] : mon + ' – ' + u.getDate() + ' ' + MM[u.getMonth()];
+      small = d.getFullYear() === u.getFullYear() ? String(d.getFullYear()) : d.getFullYear() + '–' + u.getFullYear();
+    }
+    const info = [];
+    if (ev.freq !== 'none' && !isPeriod(ev)) info.push('↻ ' + recText(ev));
+    info.push(ev.all_day ? 'todo el día' : hhmm(ev.start_time) + '–' + hhmm(ev.end_time));
+    if (ref.kind) info.push(ref.kind);
+    return `<button type="button" class="sr ${ev.owner}" data-id="${ev.id}" data-date="${ref.date}">
+      <span class="d"><b>${esc(big)}</b><small>${esc(small)}</small></span>
+      <span class="t">${highlight(ev.title, toks, fm)}<small>${esc(info.join(' · '))}</small></span></button>`;
+  }).join('');
+}
+function flash(id, date){
+  const el = [...document.querySelectorAll('.ev[data-id="' + id + '"], .chipad[data-id="' + id + '"]')]
+    .find(e => (e.dataset.date || e.closest('.col').dataset.date) === date);
+  if (!el) return false;
+  el.scrollIntoView({ block: 'center' });
+  el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2600);
+  return true;
+}
+const closeSearch = () => { $('#searchOverlay').classList.add('hidden'); $('#q').blur(); };
+$('#searchBtn').onclick = () => {
+  $('#q').value = ''; searchRun();
+  $('#searchOverlay').classList.remove('hidden');
+  $('#q').focus();                      // síncrono, dentro del toque: así iOS abre el teclado
+};
+$('#q').addEventListener('input', searchRun);
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); $('#q').blur(); } });
+$('#qClose').onclick = closeSearch;
+$('#searchOverlay').addEventListener('click', e => { if (e.target.id === 'searchOverlay') closeSearch(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#searchOverlay').classList.contains('hidden')) closeSearch(); });
+$('#results').addEventListener('click', e => {
+  const r = e.target.closest('.sr'); if (!r) return;
+  anchor = parse(r.dataset.date);
+  closeSearch(); render();
+  if (!flash(r.dataset.id, r.dataset.date)) scrollToWork();
 });
 
 $('#vDay').onclick = () => setView('day');
